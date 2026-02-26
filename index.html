@@ -288,37 +288,19 @@
                 // Check if data is an object and has properties
                 if (modifiedData && typeof modifiedData === 'object') {
                     
-                    // Modify specific fields as requested
-                    if (modifiedData.hasOwnProperty('api_developer_end')) {
-                        modifiedData['api_developer_end'] = 'Vinay Bhaiya';
-                    }
+                    // Add/Modify fields as requested
+                    modifiedData['api_developer_end'] = 'Vinay Bhaiya';
+                    modifiedData['api_developer'] = 'Zodo Bhaiya';
+                    modifiedData['developer'] = 'Zodo Bhaiya';
+                    modifiedData['note'] = 'Please Don\'t Use For Illegal Or Misuse Work';
                     
-                    if (modifiedData.hasOwnProperty('api_developer')) {
-                        modifiedData['api_developer'] = 'Zodo Bhaiya';
-                    }
-                    
-                    // Remove nexus_id if it exists
-                    if (modifiedData.hasOwnProperty('nexus_id')) {
-                        delete modifiedData['nexus_id'];
-                    }
-                    
-                    // Modify developer field
-                    if (modifiedData.hasOwnProperty('developer')) {
-                        modifiedData['developer'] = 'Zodo Bhaiya';
-                    }
-                    
-                    // Modify note field - handle if it exists in any form
-                    if (modifiedData.hasOwnProperty('note')) {
-                        modifiedData['note'] = 'Please Don\'t Use For Illegal Or Misuse Work';
-                    }
-                    
-                    // Also check for nested objects if any
-                    for (let key in modifiedData) {
-                        if (modifiedData[key] && typeof modifiedData[key] === 'object') {
-                            // Recursively modify nested objects if needed
-                            if (key === 'data' || key === 'result' || key === 'info') {
-                                // You can add nested modifications here if needed
-                            }
+                    // Also modify in metadata if exists
+                    if (modifiedData.data && modifiedData.data.metadata) {
+                        if (modifiedData.data.metadata.developer) {
+                            modifiedData.data.metadata.developer = 'Zodo Bhaiya';
+                        }
+                        if (modifiedData.data.metadata.note) {
+                            modifiedData.data.metadata.note = 'Please Don\'t Use For Illegal Or Misuse Work';
                         }
                     }
                 }
@@ -354,66 +336,48 @@
                 // Show loading
                 loading.style.display = 'block';
                 
-                // Direct API call without proxy first (since it's working now)
-                const apiUrl = `https://num.proportalxc.workers.dev/?mobile=${mobileNumber}`;
+                // Updated API endpoint with your new API
+                const apiUrl = `https://numinfii.vercel.app/api/?mobile=${mobileNumber}`;
                 
-                fetch(apiUrl)
-                    .then(response => {
-                        if (!response.ok) {
-                            throw new Error(`HTTP error! status: ${response.status}`);
-                        }
-                        return response.json();
-                    })
-                    .then(data => {
+                // Fetch with additional headers for better compatibility
+                fetch(apiUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                    },
+                    mode: 'cors'
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // Hide loading
+                    loading.style.display = 'none';
+                    
+                    // Check if data exists and is valid
+                    if (data && data.status === 'success') {
                         // Modify the response data
                         const modifiedData = modifyResponse(data);
-                        
-                        // Hide loading
-                        loading.style.display = 'none';
                         
                         // Display the modified JSON data
                         jsonOutput.textContent = JSON.stringify(modifiedData, null, 2);
                         resultContainer.style.display = 'block';
-                    })
-                    .catch(error => {
-                        // If direct call fails, try with proxy as backup
-                        console.log('Direct call failed, trying with proxy...', error);
-                        
-                        const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(apiUrl);
-                        
-                        fetch(proxyUrl)
-                            .then(response => {
-                                if (!response.ok) {
-                                    throw new Error(`Proxy error! status: ${response.status}`);
-                                }
-                                return response.text();
-                            })
-                            .then(text => {
-                                try {
-                                    const data = JSON.parse(text);
-                                    
-                                    // Modify the response data
-                                    const modifiedData = modifyResponse(data);
-                                    
-                                    // Hide loading
-                                    loading.style.display = 'none';
-                                    
-                                    // Display the modified JSON data
-                                    jsonOutput.textContent = JSON.stringify(modifiedData, null, 2);
-                                    resultContainer.style.display = 'block';
-                                } catch (e) {
-                                    throw new Error('Invalid JSON response from proxy');
-                                }
-                            })
-                            .catch(proxyError => {
-                                // Hide loading
-                                loading.style.display = 'none';
-                                
-                                // Show error
-                                showError('❌ Failed to fetch information. Please try again.');
-                                console.error('Error:', proxyError);
-                            });
-                    });
+                    } else {
+                        showError('❌ No valid data received from API');
+                    }
+                })
+                .catch(error => {
+                    // Hide loading
+                    loading.style.display = 'none';
+                    
+                    // Show detailed error
+                    showError('❌ Failed to fetch information. Please check your internet connection and try again.');
+                    console.error('Error details:', error);
+                });
             });
 
             // Allow Enter key to trigger lookup
